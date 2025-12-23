@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kenya County Development Tracker</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #3498db;
+            font-size: 1.5rem;
+        }
+
+        .nav-item {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: #3498db;
+            transform: translateX(5px);
+        }
+
+        .nav-item i {
+            margin-right: 10px;
+            width: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card i {
+            font-size: 2rem;
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        /* Content Sections */
+        .content-section {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ecf0f1;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        /* Table Styles */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .checkbox-column {
+            width: 40px;
+            text-align: center;
+        }
+
+        /* Voting Section */
+        .voting-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vote-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .vote-true {
+            background: #27ae60;
+            color: white;
+        }
+
+        .vote-false {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .vote-count {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* Map Container */
+        .map-container {
+            height: 400px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Mobile Responsive */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-toggle {
+                display: block;
+            }
+
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                z-index: 999;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px 10px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-container {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #27ae60);
+            transition: width 0.3s ease;
+        }
+
+        /* Image Upload */
+        .image-preview {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .file-upload input[type=file] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .file-upload-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Mobile Toggle Button -->
+        <button class="mobile-toggle" onclick="toggleSidebar()">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <h2><i class="fas fa-map-marked-alt"></i> Kenya Development</h2>
+            
+            <button class="nav-item active" onclick="showSection('dashboard')">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </button>
+            
+            <button class="nav-item" onclick="showSection('projects')">
+                <i class="fas fa-project-diagram"></i> Projects
+            </button>
+            
+            <button class="nav-item" onclick="showSection('add-project')">
+                <i class="fas fa-plus-circle"></i> Add Project
+            </button>
+            
+            <button class="nav-item" onclick="showSection('voting')">
+                <i class="fas fa-vote-yea"></i> Voting Center
+            </button>
+            
+            <button class="nav-item" onclick="showSection('reports')">
+                <i class="fas fa-file-export"></i> Reports
+            </button>
+            
+            <button class="nav-item" onclick="showSection('analytics')">
+                <i class="fas fa-chart-bar"></i> Analytics
+            </button>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="content-section active">
+                <div class="header">
+                    <h1><i class="fas fa-tachometer-alt"></i> County Development Dashboard</h1>
+                    <p>Tracking development projects across Kenyan counties</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <i class="fas fa-project-diagram"></i>
+                        <div class="stat-number" id="total-projects">0</div>
+                        <div class="stat-label">Total Projects</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <div class="stat-number" id="total-budget">Ksh 0</div>
+                        <div class="stat-label">Total Budget</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-check-circle"></i>
+                        <div class="stat-number" id="completed-projects">0</div>
+                        <div class="stat-label">Completed Projects</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-clock"></i>
+                        <div class="stat-number" id="in-progress">0</div>
+                        <div class="stat-label">In Progress</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="dashboard-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Projects Section -->
+            <div id="projects" class="content-section">
+                <h2><i class="fas fa-project-diagram"></i> Development Projects</h2>
+                
+                <div class="table-container">
+                    <table id="projects-table">
+                        <thead>
+                            <tr>
+                                <th class="checkbox-column">
+                                    <input type="checkbox" id="select-all" onchange="toggleSelectAll()">
+                                </th>
+                                <th>Project Name</th>
+                                <th>County</th>
+                                <th>Sector</th>
+                                <th>Budget (Ksh)</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Responsible Person</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projects-tbody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <button class="btn btn-success" onclick="exportToPDF()">
+                        <i class="fas fa-file-pdf"></i> Export to PDF
+                    </button>
+                    <button class="btn btn-success" onclick="exportToExcel()">
+                        <i class="fas fa-file-excel"></i> Export to Excel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Project Section -->
+            <div id="add-project" class="content-section">
+                <h2><i class="fas fa-plus-circle"></i> Add New Project</h2>
+                
+                <form id="project-form" onsubmit="addProject(event)">
+                    <div class="form-group">
+                        <label for="project-name">Project Name *</label>
+                        <input type="text" id="project-name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="county">County *</label>
+                        <select id="county" required>
+                            <option value="">Select County</option>
+                            <option value="Nairobi">Nairobi</option>
+                            <option value="Mombasa">Mombasa</option>
+                            <option value="Kisumu">Kisumu</option>
+                            <option value="Nakuru">Nakuru</option>
+                            <option value="Eldoret">Eldoret</option>
+                            <option value="Meru">Meru</option>
+                            <option value="Nyeri">Nyeri</option>
+                            <option value="Machakos">Machakos</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sub-county">Sub-County *</label>
+                        <input type="text" id="sub-county" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sector">Sector *</label>
+                        <select id="sector" required>
+                            <option value="">Select Sector</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Health">Health</option>
+                            <option value="Education">Education</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Agriculture">Agriculture</option>
+                            <option value="Water">Water</option>
+                            <option value="Energy">Energy</option>
+                            <option value="ICT">ICT</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="budget">Budget (Ksh) *</label>
+                        <input type="number" id="budget" required min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="responsible-person">Responsible Person *</label>
+                        <input type="text" id="responsible-person" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location">Location Description *</label>
+                        <textarea id="location" rows="3" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="project-image">Project Image</label>
+                        <div class="file-upload">
+                            <label class="file-upload-btn">
+                                <i class="fas fa-upload"></i> Choose Image
+                                <input type="file" id="project-image" accept="image/*" onchange="previewImage(event)">
+                            </label>
+                        </div>
+                        <img id="image-preview" class="image-preview" style="display: none;">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="map-location">Map Location (Google Maps URL)</label>
+                        <input type="url" id="map-location" placeholder="https://maps.google.com/...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="project-status">Status *</label>
+                        <select id="project-status" required>
+                            <option value="">Select Status</option>
+                            <option value="Planning">Planning</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Delayed">Delayed</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="progress">Progress (%)</label>
+                        <input type="range" id="progress" min="0" max="100" value="0" oninput="updateProgressDisplay(this.value)">
+                        <span id="progress-display">0%</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount-spent">Amount Spent (Ksh)</label>
+                        <input type="number" id="amount-spent" min="0" value="0">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Add Project
+                    </button>
+                </form>
+            </div>
+
+            <!-- Voting Section -->
+            <div id="voting" class="content-section">
+                <h2><i class="fas fa-vote-yea"></i> Project Voting Center</h2>
+                
+                <div id="voting-projects">
+                    <!-- Voting projects will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div id="reports" class="content-section">
+                <h2><i class="fas fa-file-export"></i> Reports & Export</h2>
+                
+                <div class="form-group">
+                    <label for="report-type">Report Type</label>
+                    <select id="report-type">
+                        <option value="all">All Projects</option>
+                        <option value="county">By County</option>
+                        <option value="sector">By Sector</option>
+                        <option value="status">By Status</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="report-county">County (if applicable)</label>
+                    <select id="report-county">
+                        <option value="">All Counties</option>
+                        <option value="Nairobi">Nairobi</option>
+                        <option value="Mombasa">Mombasa</option>
+                        <option value="Kisumu">Kisumu</option>
+                        <option value="Nakuru">Nakuru</option>
+                        <option value="Eldoret">Eldoret</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary" onclick="generateReport()">
+                    <i class="fas fa-chart-line"></i> Generate Report
+                </button>
+
+                <div id="report-output" style="margin-top: 30px;">
+                    <!-- Report output will be displayed here -->
+                </div>
+            </div>
+
+            <!-- Analytics Section -->
+            <div id="analytics" class="content-section">
+                <h2><i class="fas fa-chart-bar"></i> Analytics & Insights</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <i class="fas fa-road"></i>
+                        <div class="stat-number" id="transport-budget">Ksh 0</div>
+                        <div class="stat-label">Transport Budget</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-heartbeat"></i>
+                        <div class="stat-number" id="health-budget">Ksh 0</div>
+                        <div class="stat-label">Health Budget</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-graduation-cap"></i>
+                        <div class="stat-number" id="education-budget">Ksh 0</div>
+                        <div class="stat-label">Education Budget</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="sector-chart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="county-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global Variables
+        let projects = JSON.parse(localStorage.getItem('countyProjects')) || [];
+        let votes = JSON.parse(localStorage.getItem('projectVotes')) || {};
+        let chartInstances = {};
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDashboard();
+            loadProjectsTable();
+            loadVotingProjects();
+            initializeCharts();
+        });
+
+        // Navigation Functions
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // Remove active class from all nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Add active class to clicked nav item
+            event.target.classList.add('active');
+            
+            // Update content based on section
+            if (sectionId === 'dashboard') {
+                updateDashboard();
+            } else if (sectionId === 'analytics') {
+                updateAnalytics();
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Project Management Functions
+        function addProject(event) {
+            event.preventDefault();
+            
+            const project = {
+                id: Date.now(),
+                name: document.getElementById('project-name').value,
+                county: document.getElementById('county').value,
+                subCounty: document.getElementById('sub-county').value,
+                sector: document.getElementById('sector').value,
+                budget: parseInt(document.getElementById('budget').value),
+                responsiblePerson: document.getElementById('responsible-person').value,
+                location: document.getElementById('location').value,
+                image: document.getElementById('image-preview').src || '',
+                mapLocation: document.getElementById('map-location').value,
+                status: document.getElementById('project-status').value,
+                progress: parseInt(document.getElementById('progress').value),
+                amountSpent: parseInt(document.getElementById('amount-spent').value),
+                dateAdded: new Date().toISOString(),
+                votes: { true: 0, false: 0 }
+            };
+            
+            projects.push(project);
+            localStorage.setItem('countyProjects', JSON.stringify(projects));
+            
+            // Reset form
+            document.getElementById('project-form').reset();
+            document.getElementById('image-preview').style.display = 'none';
+            document.getElementById('progress-display').textContent = '0%';
+            
+            // Update displays
+            updateDashboard();
+            loadProjectsTable();
+            loadVotingProjects();
+            
+            alert('Project added successfully!');
+        }
+
+        function updateProgressDisplay(value) {
+            document.getElementById('progress-display').textContent = value + '%';
+        }
+
+        function previewImage(event) {
+            const file = event.target.files[0];
+            const preview = document.getElementById('image-preview');
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Dashboard Functions
+        function updateDashboard() {
+            const totalProjects = projects.length;
+            const totalBudget = projects.reduce((sum, project) => sum + project.budget, 0);
+            const completedProjects = projects.filter(p => p.status === 'Completed').length;
+            const inProgress = projects.filter(p => p.status === 'In Progress').length;
+            
+            document.getElementById('total-projects').textContent = totalProjects;
+            document.getElementById('total-budget').textContent = `Ksh ${totalBudget.toLocaleString()}`;
+            document.getElementById('completed-projects').textContent = completedProjects;
+            document.getElementById('in-progress').textContent = inProgress;
+            
+            updateDashboardChart();
+        }
+
+        function updateDashboardChart() {
+            const ctx = document.getElementById('dashboard-chart').getContext('2d');
+            
+            if (chartInstances.dashboard) {
+                chartInstances.dashboard.destroy();
+            }
+            
+            const statusCounts = projects.reduce((acc, project) => {
+                acc[project.status] = (acc[project.status] || 0) + 1;
+                return acc;
+            }, {});
+            
+            chartInstances.dashboard = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(statusCounts),
+                    datasets: [{
+                        data: Object.values(statusCounts),
+                        backgroundColor: ['#3498db', '#27ae60', '#e74c3c', '#f39c12']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Projects by Status'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Projects Table Functions
+        function loadProjectsTable() {
+            const tbody = document.getElementById('projects-tbody');
+            tbody.innerHTML = '';
+            
+            projects.forEach(project => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="checkbox-column">
+                        <input type="checkbox" class="project-checkbox" value="${project.id}">
+                    </td>
+                    <td>${project.name}</td>
+                    <td>${project.county}</td>
+                    <td>${project.sector}</td>
+                    <td>Ksh ${project.budget.toLocaleString()}</td>
+                    <td>
+                        <span class="status-badge status-${project.status.toLowerCase().replace(' ', '-')}">
+                            ${project.status}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${project.progress}%"></div>
+                        </div>
+                        ${project.progress}%
+                    </td>
+                    <td>${project.responsiblePerson}</td>
+                    <td>
+                        <button class="btn btn-primary" onclick="editProject(${project.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteProject(${project.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('select-all');
+            const checkboxes = document.querySelectorAll('.project-checkbox');
+            
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = selectAll.checked;
+            });
+        }
+
+        function editProject(id) {
+            const project = projects.find(p => p.id === id);
+            if (project) {
+                // Fill form with project data
+                document.getElementById('project-name').value = project.name;
+                document.getElementById('county').value = project.county;
+                document.getElementById('sub-county').value = project.subCounty;
+                document.getElementById('sector').value = project.sector;
+                document.getElementById('budget').value = project.budget;
+                document.getElementById('responsible-person').value = project.responsiblePerson;
+                document.getElementById('location').value = project.location;
+                document.getElementById('project-status').value = project.status;
+                document.getElementById('progress').value = project.progress;
+                document.getElementById('amount-spent').value = project.amountSpent;
+                
+                if (project.image) {
+                    document.getElementById('image-preview').src = project.image;
+                    document.getElementById('image-preview').style.display = 'block';
+                }
+                
+                updateProgressDisplay(project.progress);
+                
+                // Delete old project
+                deleteProject(id);
+                
+                // Switch to add project section
+                showSection('add-project');
+            }
+        }
+
+        function deleteProject(id) {
+            if (confirm('Are you sure you want to delete this project?')) {
+                projects = projects.filter(p => p.id !== id);
+                localStorage.setItem('countyProjects', JSON.stringify(projects));
+                updateDashboard();
+                loadProjectsTable();
+                loadVotingProjects();
+            }
+        }
+
+        // Voting Functions
+        function loadVotingProjects() {
+            const container = document.getElementById('voting-projects');
+            container.innerHTML = '';
+            
+            projects.forEach(project => {
+                const projectDiv = document.createElement('div');
+                projectDiv.className = 'stat-card';
+                projectDiv.style.marginBottom = '20px';
+                projectDiv.style.padding = '20px';
+                
+                projectDiv.innerHTML = `
+                    <h3>${project.name}</h3>
+                    <p><strong>County:</strong> ${project.county}</p>
+                    <p><strong>Sector:</strong> ${project.sector}</p>
+                    <p><strong>Status:</strong> ${project.status}</p>
+                    <p><strong>Progress:</strong> ${project.progress}%</p>
+                    <p><strong>Budget:</strong> Ksh ${project.budget.toLocaleString()}</p>
+                    <p><strong>Amount Spent:</strong> Ksh ${project.amountSpent.toLocaleString()}</p>
+                    
+                    <div class="voting-container">
+                        <span>Is this project information accurate?</span>
+                        <button class="vote-btn vote-true" onclick="vote(${project.id}, true)">
+                            <i class="fas fa-thumbs-up"></i> True (${project.votes.true})
+                        </button>
+                        <button class="vote-btn vote-false" onclick="vote(${project.id}, false)">
+                            <i class="fas fa-thumbs-down"></i> False (${project.votes.false})
+                        </button>
+                    </div>
+                    
+                    ${project.image ? `<img src="${project.image}" class="image-preview" alt="Project Image">` : ''}
+                    
+                    ${project.mapLocation ? `
+                        <div class="map-container">
+                            <iframe 
+                                src="${project.mapLocation}" 
+                                width="100%" 
+                                height="100%" 
+                                style="border:0;" 
+                                allowfullscreen="" 
+                                loading="lazy">
+                            </iframe>
+                        </div>
+                    ` : ''}
+                `;
+                
+                container.appendChild(projectDiv);
+            });
+        }
+
+        function vote(projectId, voteType) {
+            if (!votes[projectId]) {
+                votes[projectId] = { true: 0, false: 0 };
+            }
+            
+            votes[projectId][voteType]++;
+            localStorage.setItem('projectVotes', JSON.stringify(votes));
+            
+            // Update project votes
+            const project = projects.find(p => p.id === projectId);
+            if (project) {
+                project.votes = votes[projectId];
+                localStorage.setItem('countyProjects', JSON.stringify(projects));
+            }
+            
+            loadVotingProjects();
+        }
+
+        // Export Functions
+        function exportToPDF() {
+            const selectedIds = Array.from(document.querySelectorAll('.project-checkbox:checked'))
+                .map(cb => parseInt(cb.value));
+            
+            const selectedProjects = selectedIds.length > 0 
+                ? projects.filter(p => selectedIds.includes(p.id))
+                : projects;
+            
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Title
+            doc.setFontSize(20);
+            doc.text('Kenya County Development Projects Report', 20, 20);
+            
+            // Date
+            doc.setFontSize(12);
+            doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 30);
+            
+            let yPosition = 50;
+            
+            selectedProjects.forEach((project, index) => {
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                
+                doc.setFontSize(14);
+                doc.text(`${index + 1}. ${project.name}`, 20, yPosition);
+                
+                doc.setFontSize(10);
+                doc.text(`County: ${project.county}`, 20, yPosition + 10);
+                doc.text(`Sector: ${project.sector}`, 20, yPosition + 20);
+                doc.text(`Budget: Ksh ${project.budget.toLocaleString()}`, 20, yPosition + 30);
+                doc.text(`Status: ${project.status}`, 20, yPosition + 40);
+                doc.text(`Progress: ${project.progress}%`, 20, yPosition + 50);
+                doc.text(`Responsible: ${project.responsiblePerson}`, 20, yPosition + 60);
+                
+                yPosition += 80;
+            });
+            
+            doc.save('county-development-projects.pdf');
+        }
+
+        function exportToExcel() {
+            const selectedIds = Array.from(document.querySelectorAll('.project-checkbox:checked'))
+                .map(cb => parseInt(cb.value));
+            
+            const selectedProjects = selectedIds.length > 0 
+                ? projects.filter(p => selectedIds.includes(p.id))
+                : projects;
+            
+            const wsData = [
+                ['Project Name', 'County', 'Sub-County', 'Sector', 'Budget (Ksh)', 'Status', 'Progress (%)', 'Responsible Person', 'Amount Spent (Ksh)']
+            ];
+            
+            selectedProjects.forEach(project => {
+                wsData.push([
+                    project.name,
+                    project.county,
+                    project.subCounty,
+                    project.sector,
+                    project.budget,
+                    project.status,
+                    project.progress,
+                    project.responsiblePerson,
+                    project.amountSpent
+                ]);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Projects');
+            
+            XLSX.writeFile(wb, 'county-development-projects.xlsx');
+        }
+
+        // Analytics Functions
+        function updateAnalytics() {
+            const sectorBudgets = projects.reduce((acc, project) => {
+                acc[project.sector] = (acc[project.sector] || 0) + project.budget;
+                return acc;
+            }, {});
+            
+            const countyBudgets = projects.reduce((acc, project) => {
+                acc[project.county] = (acc[project.county] || 0) + project.budget;
+                return acc;
+            }, {});
+            
+            // Update sector budget displays
+            document.getElementById('transport-budget').textContent = `Ksh ${(sectorBudgets['Transport'] || 0).toLocaleString()}`;
+            document.getElementById('health-budget').textContent = `Ksh ${(sectorBudgets['Health'] || 0).toLocaleString()}`;
+            document.getElementById('education-budget').textContent = `Ksh ${(sectorBudgets['Education'] || 0).toLocaleString()}`;
+            
+            updateAnalyticsCharts(sectorBudgets, countyBudgets);
+        }
+
+        function updateAnalyticsCharts(sectorBudgets, countyBudgets) {
+            // Sector Chart
+            const sectorCtx = document.getElementById('sector-chart').getContext('2d');
+            if (chartInstances.sector) {
+                chartInstances.sector.destroy();
+            }
+            
+            chartInstances.sector = new Chart(sectorCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(sectorBudgets),
+                    datasets: [{
+                        label: 'Budget by Sector (Ksh)',
+                        data: Object.values(sectorBudgets),
+                        backgroundColor: '#3498db'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Budget Distribution by Sector'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Ksh ' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // County Chart
+            const countyCtx = document.getElementById('county-chart').getContext('2d');
+            if (chartInstances.county) {
+                chartInstances.county.destroy();
+            }
+            
+            chartInstances.county = new Chart(countyCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(countyBudgets),
+                    datasets: [{
+                        data: Object.values(countyBudgets),
+                        backgroundColor: ['#3498db', '#27ae60', '#e74c3c', '#f39c12', '#9b59b6', '#1abc9c']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Budget Distribution by County'
+                        }
+                    }
+                }
+            });
+        }
+
+        function initializeCharts() {
+            updateDashboardChart();
+            updateAnalytics();
+        }
+
+        // Report Generation
+        function generateReport() {
+            const reportType = document.getElementById('report-type').value;
+            const county = document.getElementById('report-county').value;
+            
+            let filteredProjects = projects;
+            
+            if (reportType === 'county' && county) {
+                filteredProjects = projects.filter(p => p.county === county);
+            } else if (reportType === 'sector') {
+                // Group by sector
+                const sectorData = projects.reduce((acc, project) => {
+                    if (!acc[project.sector]) {
+                        acc[project.sector] = [];
+                    }
+                    acc[project.sector].push(project);
+                    return acc;
+                }, {});
+                
+                displaySectorReport(sectorData);
+                return;
+            } else if (reportType === 'status') {
+                // Group by status
+                const statusData = projects.reduce((acc, project) => {
+                    if (!acc[project.status]) {
+                        acc[project.status] = [];
+                    }
+                    acc[project.status].push(project);
+                    return acc;
+                }, {});
+                
+                displayStatusReport(statusData);
+                return;
+            }
+            
+            displayGeneralReport(filteredProjects);
+        }
+
+        function displayGeneralReport(projects) {
+            const container = document.getElementById('report-output');
+            const totalBudget = projects.reduce((sum, p) => sum + p.budget, 0);
+            const totalSpent = projects.reduce((sum, p) => sum + p.amountSpent, 0);
+            
+            container.innerHTML = `
+                <div class="stat-card">
+                    <h3>Report Summary</h3>
+                    <p><strong>Total Projects:</strong> ${projects.length}</p>
+                    <p><strong>Total Budget:</strong> Ksh ${totalBudget.toLocaleString()}</p>
+                    <p><strong>Total Spent:</strong> Ksh ${totalSpent.toLocaleString()}</p>
+                    <p><strong>Average Progress:</strong> ${Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length)}%</p>
+                </div>
+            `;
+        }
+
+        function displaySectorReport(sectorData) {
+            const container = document.getElementById('report-output');
+            let html = '<h3>Projects by Sector</h3>';
+            
+            Object.keys(sectorData).forEach(sector => {
+                const sectorProjects = sectorData[sector];
+                const totalBudget = sectorProjects.reduce((sum, p) => sum + p.budget, 0);
+                
+                html += `
+                    <div class="stat-card" style="margin-bottom: 20px;">
+                        <h4>${sector}</h4>
+                        <p><strong>Projects:</strong> ${sectorProjects.length}</p>
+                        <p><strong>Total Budget:</strong> Ksh ${totalBudget.toLocaleString()}</p>
+                        <p><strong>Average Progress:</strong> ${Math.round(sectorProjects.reduce((sum, p) => sum + p.progress, 0) / sectorProjects.length)}%</p>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function displayStatusReport(statusData) {
+            const container = document.getElementById('report-output');
+            let html = '<h3>Projects by Status</h3>';
+            
+            Object.keys(statusData).forEach(status => {
+                const statusProjects = statusData[status];
+                const totalBudget = statusProjects.reduce((sum, p) => sum + p.budget, 0);
+                
+                html += `
+                    <div class="stat-card" style="margin-bottom: 20px;">
+                        <h4>${status}</h4>
+                        <p><strong>Projects:</strong> ${statusProjects.length}</p>
+                        <p><strong>Total Budget:</strong> Ksh ${totalBudget.toLocaleString()}</p>
+                        <p><strong>Average Progress:</strong> ${Math.round(statusProjects.reduce((sum, p) => sum + p.progress, 0) / statusProjects.length)}%</p>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // Add some CSS for status badges
+        const style = document.createElement('style');
+        style.textContent = `
+            .status-badge {
+                padding: 4px 8px;
+                border-radius: 12px;
+                font-size: 12px;
+                font-weight: bold;
+                color: white;
+            }
+            
+            .status-planning {
+                background-color: #95a5a6;
+            }
+            
+            .status-in-progress {
+                background-color: #3498db;
+            }
+            
+            .status-completed {
+                background-color: #27ae60;
+            }
+            
+            .status-delayed {
+                background-color: #e74c3c;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
